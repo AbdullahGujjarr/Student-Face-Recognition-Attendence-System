@@ -58,7 +58,7 @@ class Face_Recognition_System:
         
         
         
-        title_lbl = Label(bg_img, text="Face Recognition Attendence System Software ", font=("times new roman", 35, "bold"), bg="white", fg="red")
+        title_lbl = Label(bg_img, text="Face Recognition Attendance System Software", font=("times new roman", 35, "bold"), bg="white", fg="red")
         
         title_lbl.place(x=0, y=0, width=1530, height=45)
         
@@ -91,7 +91,7 @@ class Face_Recognition_System:
         
         
         
-        #Attendence button
+        #Attendance button
         img6 = Image.open(asset("college_images", "report.jpg"))
         img6 = img6.resize((220, 220),Image.Resampling.LANCZOS)
         self.photoimg6 = ImageTk.PhotoImage(img6)
