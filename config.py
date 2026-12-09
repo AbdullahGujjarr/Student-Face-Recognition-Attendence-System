@@ -15,7 +15,7 @@ MODELS_BUCKET = "models"
 MODEL_PATH = "face_embeddings.npz"
 
 # Shown on the Help Desk and Developer pages - edit these to your own details
-APP_VERSION = "2.0"
+APP_VERSION = "3.0"
 DEVELOPER_NAME = "Abdullah"
 DEVELOPER_ROLE = "Python Developer"
 HELP_EMAIL = "support@example.com"      # replace with your support email

@@ -1,6 +1,6 @@
 # Face Recognition Attendance System
 
-**Live web app: [faceattend-p61b.onrender.com](https://faceattend-p61b.onrender.com)**
+**Live web app: [faceattend-p61b.onrender.com](https://faceattend-p61b.onrender.com)** · Version 3.0
 
 Works on phones, tablets and computers. The landing page is public. The app itself needs an admin sign-in, because it holds private student data (see [Admin sign-in](#admin-sign-in)).
 
@@ -166,6 +166,12 @@ webapp/templates/    Web pages (landing page, dashboard, students, camera, recor
 webapp/static/       Styles and browser camera script
 render.yaml          Render deployment settings
 ```
+
+## Version history
+
+- **3.0** - Web version: works on phones, tablets and computers from the browser camera, with a landing page, dashboard, student management, face photo capture, live attendance and records with CSV export. Live on Render.
+- **2.0** - Deep-learning face engine (YuNet + SFace) that recognises several people at once and tells look-alikes apart. All data moved online to Supabase, with admin login. Attendance, Help Desk and Developer pages completed.
+- **1.0** - Original desktop app with Haar cascade detection, LBPH recognition and a local MySQL database.
 
 ## Privacy
 
