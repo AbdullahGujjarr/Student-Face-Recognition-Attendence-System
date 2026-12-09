@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - FaceAttend{% endblock %}
+{% block content %}
+<div class="card empty" style="max-width:520px;margin:40px auto">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn" href="{{ url_for('dashboard' if signed_in else 'landing') }}">Go home</a>
+</div>
+{% endblock %}

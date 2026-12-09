@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Attendance records - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Attendance records</h1>
+    <p class="muted">{{ "All dates" if show_all else day.strftime("%A, %d %B %Y") }}</p></div>
+  <a class="btn secondary" href="{{ url_for('attendance_csv', day=day, all='1' if show_all else None) }}">{{ icon("download") }} Export CSV</a>
+</div>
+
+<div class="stats">
+  <div class="stat blue"><b>{{ students|length }}</b><span>Students</span></div>
+  <div class="stat ok"><b>{{ present }}</b><span>Present{{ " records" if show_all }}</span></div>
+  {% if not show_all %}<div class="stat bad"><b>{{ absent }}</b><span>Absent</span></div>{% endif %}
+</div>
+
+<form class="toolbar" method="get">
+  <div><label for="day">Date</label><input id="day" name="day" type="date" value="{{ day }}" max="{{ today }}"></div>
+  <div class="grow"><label for="q">Search</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Name, roll, ID..."></div>
+  <button class="btn" type="submit">Show</button>
+  <a class="btn secondary" href="{{ url_for('attendance') }}">Today</a>
+  <a class="btn ghost" href="{{ url_for('attendance', all='1') }}">All dates</a>
+</form>
+
+{% if not show_all and students %}
+<form class="card toolbar" method="post" action="{{ url_for('attendance_mark') }}" style="padding:14px 16px">
+  <input type="hidden" name="day" value="{{ day }}">
+  <div class="grow"><label for="student_id">Mark a student present by hand</label>
+    <select id="student_id" name="student_id" required>
+      <option value="">Choose student</option>
+      {% for s in students %}<option value="{{ s.student_id }}">{{ s.name }} ({{ s.roll or s.student_id }})</option>{% endfor %}
+    </select></div>
+  <button class="btn ok" type="submit">{{ icon("check") }} Mark present</button>
+</form>
+{% endif %}
+
+<div class="card table-card" style="margin-top:16px">
+  {% if rows %}
+  <table class="table">
+    <thead><tr><th>Name</th><th>ID</th><th>Roll</th><th>Department</th>{% if show_all %}<th>Date</th>{% endif %}<th>Time</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="title-cell" data-label="Name">{{ r.name }}</td>
+        <td data-label="ID">{{ r.student_id }}</td>
+        <td data-label="Roll">{{ r.roll or "-" }}</td>
+        <td data-label="Department">{{ r.dep or "-" }}</td>
+        {% if show_all %}<td data-label="Date">{{ r.day }}</td>{% endif %}
+        <td data-label="Time">{{ r.time or "-" }}</td>
+        <td data-label="Status"><span class="pill {{ 'ok' if r.status == 'Present' else 'bad' }}">{{ r.status }}</span></td>
+        <td class="row-actions">
+          {% if r.record_id %}
+          <form method="post" action="{{ url_for('attendance_delete', record_id=r.record_id) }}" data-confirm="Delete this attendance record for {{ r.name }}?">
+            <input type="hidden" name="back" value="{{ request.full_path }}">
+            <button class="btn sm secondary" type="submit">{{ icon("trash") }} Remove</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('attendance_mark') }}">
+            <input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="student_id" value="{{ r.student_id }}">
+            <button class="btn sm ok" type="submit">{{ icon("check") }} Mark present</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">No records{{ " match your search" if q }}.</div>
+  {% endif %}
+</div>
+{% endblock %}

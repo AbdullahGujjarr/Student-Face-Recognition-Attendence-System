@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Face photos for {{ s.name }} - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Face photos: {{ s.name }}</h1>
+    <p class="muted">ID {{ s.student_id }}{% if s.roll %} · Roll {{ s.roll }}{% endif %} ·
+      {% if s.photo_sample == "Yes" %}<span class="pill ok">Registered</span> taking new photos replaces the old ones{% else %}<span class="pill warn">No photos yet</span>{% endif %}</p></div>
+  <a class="btn secondary" href="{{ url_for('students') }}">Back to students</a>
+</div>
+
+<div class="cam-layout">
+  <div>
+    <div class="camera" id="camera">
+      <video playsinline muted></video>
+      <div class="guide" aria-hidden="true"></div>
+      <div class="cam-msg"><p>Press <b>Start camera</b> and allow camera access.</p></div>
+    </div>
+    <div class="cam-controls">
+      <button class="btn secondary" id="open">{{ icon("camera") }} Start camera</button>
+      <button class="btn" id="capture" disabled>{{ icon("face") }} Take photos</button>
+      <button class="btn secondary" id="flip">{{ icon("flip") }} Switch camera</button>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+    <p id="status" class="small muted" style="text-align:center;margin-top:8px" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:1.1rem">Tips for good photos</h2>
+    <ul class="muted" style="padding-left:18px;margin:0 0 14px">
+      <li>Only {{ s.name }} should be in the picture.</li>
+      <li>Keep the face inside the oval, in good light.</li>
+      <li>While photos are taken, slowly turn your head a little left and right.</li>
+      <li>Glasses are fine. Remove masks and caps.</li>
+    </ul>
+    <div id="done" hidden>
+      <div class="flash success" id="done-msg"></div>
+      <div class="cta" style="margin-top:10px">
+        <a class="btn" href="{{ url_for('recognize_page') }}">{{ icon("scan") }} Take attendance</a>
+        <a class="btn secondary" href="{{ url_for('student_new') }}">{{ icon("user-plus") }} Add another</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='camera.js') }}?v={{ version }}"></script>
+<script>
+const SHOTS = 24, GAP = 300;
+const cam = new Camera(document.getElementById("camera"));
+const $ = id => document.getElementById(id);
+const setStatus = t => $("status").textContent = t;
+const setBar = f => $("bar").style.width = Math.round(f * 100) + "%";
+
+async function openCam() {
+  setStatus("Starting camera...");
+  try { await cam.start(); } catch (err) { setStatus(err.message); return; }
+  $("open").hidden = true; $("capture").disabled = false;
+  setStatus("Ready. Look at the camera and press Take photos.");
+}
+
+async function capture() {
+  $("capture").disabled = true; $("flip").disabled = true; $("done").hidden = true;
+  for (let i = 3; i > 0; i--) { setStatus(`Starting in ${i}...`); await sleep(700); }
+  const fd = new FormData();
+  for (let i = 0; i < SHOTS; i++) {
+    const blob = await cam.snapshot(640, 0.9);
+    if (blob) fd.append("frames", blob, `f${i}.jpg`);
+    setBar((i + 1) / SHOTS * 0.6);
+    setStatus(`Taking photos ${i + 1} / ${SHOTS} - turn your head slowly`);
+    await sleep(GAP);
+  }
+  setStatus("Saving photos and learning the face... this can take up to a minute.");
+  setBar(0.75);
+  try {
+    const res = await fetch("{{ url_for('api_enroll', student_id=s.student_id) }}", { method: "POST", body: fd });
+    if (res.status === 401) { location.href = "{{ url_for('login', next=request.path) }}"; return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Server error");
+    setBar(1);
+    cam.stop();
+    $("open").hidden = false; $("capture").disabled = true;
+    $("done-msg").textContent = `Done. ${data.saved} photos saved; ${data.name} can now be recognised.`;
+    $("done").hidden = false;
+    setStatus(data.skipped ? `${data.skipped} unclear photos were skipped.` : "All photos were clear.");
+  } catch (err) {
+    setBar(0);
+    setStatus(err.message);
+    $("capture").disabled = false;
+  }
+  $("flip").disabled = false;
+}
+
+$("open").onclick = openCam;
+$("capture").onclick = capture;
+$("flip").onclick = async () => { try { await cam.flip(); } catch (err) { setStatus(err.message); } };
+stopCameraOnLeave(cam, () => { $("open").hidden = false; $("capture").disabled = true; });
+</script>
+{% endblock %}

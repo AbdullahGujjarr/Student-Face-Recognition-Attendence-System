@@ -39,5 +39,6 @@ college_images/*
 # Local notes / editor files
 *.txt
 !requirements.txt
+!requirements-web.txt
 .vscode/
 .idea/

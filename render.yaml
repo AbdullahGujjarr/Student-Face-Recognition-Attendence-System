@@ -1,0 +1,16 @@
+# Render Blueprint: deploys the web version of the app (https://render.com)
+services:
+  - type: web
+    name: faceattend
+    runtime: python
+    plan: free
+    region: singapore          # closest to the Supabase project (ap-southeast-1)
+    buildCommand: pip install -r requirements-web.txt && python -c "import face_engine; face_engine.ensure_models()"
+    startCommand: gunicorn webapp.app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Students - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Students</h1><p class="muted">{{ students|length }} shown</p></div>
+  <a class="btn" href="{{ url_for('student_new') }}">{{ icon("user-plus") }} Add student</a>
+</div>
+
+<form class="toolbar" method="get">
+  <div class="grow"><label for="q" class="sr-only">Search</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search name, roll, ID, phone, email..."></div>
+  <button class="btn secondary" type="submit">{{ icon("search") }} Search</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('students') }}">Show all</a>{% endif %}
+</form>
+
+<div class="card table-card">
+  {% if students %}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Name</th><th>Roll</th><th>Department</th><th>Course</th><th>Face</th><th></th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td data-label="ID">{{ s.student_id }}</td>
+        <td class="title-cell" data-label="Name">{{ s.name }}</td>
+        <td data-label="Roll">{{ s.roll or "-" }}</td>
+        <td data-label="Department">{{ s.dep or "-" }}</td>
+        <td data-label="Course">{{ s.course or "-" }}</td>
+        <td data-label="Face">{% if s.photo_sample == "Yes" %}<span class="pill ok">Registered</span>{% else %}<span class="pill warn">No photos</span>{% endif %}</td>
+        <td class="row-actions">
+          <a class="btn sm" href="{{ url_for('enroll', student_id=s.student_id) }}">{{ icon("camera") }} Photos</a>
+          <a class="btn sm secondary" href="{{ url_for('student_edit', student_id=s.student_id) }}">{{ icon("edit") }} Edit</a>
+          <form method="post" action="{{ url_for('student_delete', student_id=s.student_id) }}" data-confirm="Delete {{ s.name }}, their photos and attendance? This cannot be undone.">
+            <button class="btn sm danger" type="submit" aria-label="Delete {{ s.name }}">{{ icon("trash") }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{% if q %}No student matches "{{ q }}".{% else %}No students yet. <a href="{{ url_for('student_new') }}">Add the first one</a>.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

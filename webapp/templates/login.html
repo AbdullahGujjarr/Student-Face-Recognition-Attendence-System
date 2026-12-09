@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign in - FaceAttend{% endblock %}
+{% block body %}
+<main class="auth">
+  <div class="card">
+    <div style="display:flex;justify-content:center;margin-bottom:12px"><span class="brand"><span class="logo">{{ icon("lock") }}</span></span></div>
+    <h1 style="text-align:center;font-size:1.5rem">Admin sign in</h1>
+    <p class="muted" style="text-align:center">Use the admin account created in Supabase.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flashes">{% for cat, msg in messages %}<div class="flash {{ cat }}" role="alert">{{ msg }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    <form method="post">
+      <div class="field"><label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required value="{{ email }}" autofocus></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn block" type="submit">Sign in</button>
+    </form>
+    <p class="small muted" style="text-align:center;margin:16px 0 0"><a href="{{ url_for('landing') }}">Back to home</a></p>
+  </div>
+</main>
+{% endblock %}

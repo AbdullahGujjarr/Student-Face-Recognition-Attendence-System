@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Help - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Help and guide</h1><p class="muted">How to use FaceAttend on any device.</p></div></div>
+
+<div class="card">
+  <h2>Getting started</h2>
+  <div class="steps" style="margin-top:12px">
+    <div class="step"><h3>Add a student</h3><p>Students → Add student. Fill in the details and save.</p></div>
+    <div class="step"><h3>Take face photos</h3><p>Allow the camera, keep one face in the oval and press Start. It takes about 10 seconds.</p></div>
+    <div class="step"><h3>Take attendance</h3><p>Open Take Attendance and press Start camera. Green boxes are marked present automatically.</p></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>What the colours mean</h2>
+  <div class="legend" style="font-size:1rem;gap:18px">
+    <span><i style="background:#16a34a"></i>Green: recognised and marked present</span>
+    <span><i style="background:#f59e0b"></i>Orange: checking, or not sure (looks like more than one student)</span>
+    <span><i style="background:#dc2626"></i>Red: unknown person</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Troubleshooting</h2>
+  <h3>The camera does not start</h3>
+  <p class="muted">Allow camera access when the browser asks. If you blocked it, tap the lock icon next to the address and allow Camera, then reload. Close other apps that use the camera.</p>
+  <h3>A student is not recognised</h3>
+  <p class="muted">Retake their photos in good, even light, looking at the camera. Glasses and beards are fine. Move closer so the face fills more of the frame.</p>
+  <h3>It shows "Not sure"</h3>
+  <p class="muted">The face matches two students almost equally. This is on purpose so look-alikes are never mixed up. Retake photos of both students.</p>
+  <h3>The first page is slow</h3>
+  <p class="muted">The free server sleeps when unused. The first visit can take up to a minute; after that it is fast.</p>
+</div>
+
+<div class="card">
+  <h2>Contact</h2>
+  <p class="muted">Developer: {{ developer }} ({{ developer_role }}) · Version {{ version }}</p>
+  <p class="muted">Email: <a href="mailto:{{ help_email }}">{{ help_email }}</a> · Phone: {{ help_phone }}</p>
+  <p><a class="btn secondary" href="{{ github }}" target="_blank" rel="noopener">{{ icon("github") }} Source code on GitHub</a></p>
+</div>
+{% endblock %}

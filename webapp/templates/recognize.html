@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Take attendance - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Take attendance</h1><p class="muted">Point the camera at students. Everyone recognised is marked present once per day.</p></div>
+</div>
+
+{% if not trained %}
+<div class="flash info">No faces are registered yet. Add a student and take their photos first. <a href="{{ url_for('student_new') }}">Add student</a></div>
+{% endif %}
+
+<div class="cam-layout">
+  <div>
+    <div class="camera" id="camera">
+      <video playsinline muted></video>
+      <canvas class="overlay" id="overlay"></canvas>
+      <div class="cam-msg"><p>Press <b>Start camera</b> and allow camera access.</p></div>
+    </div>
+    <div class="cam-controls">
+      <button class="btn" id="start">{{ icon("camera") }} Start camera</button>
+      <button class="btn danger" id="stop" hidden>{{ icon("stop") }} Stop</button>
+      <button class="btn secondary" id="flip" title="Switch between front and back camera">{{ icon("flip") }} Switch camera</button>
+    </div>
+    <div class="legend" style="justify-content:center">
+      <span><i style="background:#16a34a"></i>Recognised</span>
+      <span><i style="background:#f59e0b"></i>Checking / not sure</span>
+      <span><i style="background:#dc2626"></i>Unknown</span>
+    </div>
+    <p class="small muted" id="status" style="text-align:center;margin-top:8px" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:14px">
+      <input type="checkbox" id="mark" checked style="width:20px;min-height:20px"> Mark attendance automatically
+    </label>
+    <h2 style="font-size:1.1rem">Present in this session <span class="pill ok" id="count">0</span></h2>
+    <ul class="people" id="present"></ul>
+    <p class="muted small" id="none">Nobody yet.</p>
+    <a class="btn secondary block" href="{{ url_for('attendance') }}" style="margin-top:14px">{{ icon("calendar") }} Today's records</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='camera.js') }}?v={{ version }}"></script>
+<script>
+const STREAM = "{{ stream_id }}";
+const cam = new Camera(document.getElementById("camera"));
+const overlay = document.getElementById("overlay"), ctx = overlay.getContext("2d");
+const $ = id => document.getElementById(id);
+const COLORS = { known: "#16a34a", checking: "#f59e0b", unsure: "#f59e0b", unknown: "#dc2626" };
+let running = false;
+
+function setStatus(t) { $("status").textContent = t; }
+
+function draw(data) {
+  overlay.width = data.width; overlay.height = data.height;
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const fs = Math.max(12, Math.round(data.width / 36));
+  ctx.lineWidth = Math.max(2, data.width / 220);
+  for (const f of data.faces) {
+    let [x, y, w, h] = f.box;
+    if (cam.mirrored) x = data.width - x - w;          // the video is shown mirrored
+    const color = COLORS[f.status] || COLORS.unknown;
+    ctx.strokeStyle = color; ctx.strokeRect(x, y, w, h);
+    const lines = f.status === "known" ? [`${f.name}`, `Roll ${f.roll || "-"} · ID ${f.student_id}`, `${f.dep || ""} · ${f.score}%`]
+      : f.status === "checking" ? ["Checking..."] : f.status === "unsure" ? ["Not sure"] : ["Unknown"];
+    ctx.font = `600 ${fs}px system-ui, sans-serif`;
+    const lh = fs * 1.25, bw = Math.max(w, ...lines.map(l => ctx.measureText(l).width + fs)), bh = lines.length * lh + fs * 0.4;
+    let ty = y + h + 4;
+    if (ty + bh > data.height) ty = Math.max(0, y - bh - 4);
+    const tx = Math.min(Math.max(0, x), data.width - bw);
+    ctx.fillStyle = color; ctx.fillRect(tx, ty, bw, bh);
+    ctx.fillStyle = "#fff";
+    lines.forEach((l, i) => ctx.fillText(l, tx + fs / 2, ty + lh * (i + 1) - fs * 0.15));
+  }
+}
+
+function showPresent(names) {
+  $("present").innerHTML = "";
+  names.forEach(n => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="dot"></span>';
+    li.append(n);
+    $("present").prepend(li);
+  });
+  $("count").textContent = names.length;
+  $("none").hidden = names.length > 0;
+}
+
+async function loop() {
+  let errors = 0;
+  while (running) {
+    const t0 = performance.now();
+    const blob = await cam.snapshot(640, 0.75);
+    if (!blob) { await sleep(200); continue; }
+    const fd = new FormData();
+    fd.append("frame", blob, "frame.jpg");
+    fd.append("stream", STREAM);
+    fd.append("mark", $("mark").checked ? "1" : "0");
+    try {
+      const res = await fetch("{{ url_for('api_recognize') }}", { method: "POST", body: fd });
+      if (res.status === 401) { location.href = "{{ url_for('login', next=request.path) }}"; return; }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Server error");
+      if (!running) break;
+      draw(data); showPresent(data.present);
+      const justMarked = data.faces.filter(f => f.just_marked).map(f => f.name);
+      const n = data.faces.length;
+      setStatus(justMarked.length ? `Marked present: ${justMarked.join(", ")}` : `${n} face${n === 1 ? "" : "s"} in view`);
+      errors = 0;
+    } catch (err) {
+      errors++;
+      setStatus(errors > 2 ? "Connection problem - retrying... " + err.message : "Working...");
+      await sleep(Math.min(5000, 500 * errors));
+    }
+    await sleep(Math.max(0, 250 - (performance.now() - t0)));
+  }
+}
+
+async function start() {
+  $("start").disabled = true;
+  setStatus("Starting camera...");
+  try {
+    await cam.start();
+  } catch (err) {
+    setStatus(err.message); $("start").disabled = false; return;
+  }
+  running = true;
+  $("start").hidden = true; $("start").disabled = false; $("stop").hidden = false;
+  setStatus("Looking for faces... (the first scan can take a few seconds)");
+  loop();
+}
+
+function stop() {
+  running = false;
+  cam.stop();
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  $("start").hidden = false; $("stop").hidden = true;
+  setStatus("Camera stopped.");
+}
+
+$("start").onclick = start;
+$("stop").onclick = stop;
+$("flip").onclick = async () => {
+  try { await cam.flip(); ctx.clearRect(0, 0, overlay.width, overlay.height); }
+  catch (err) { setStatus(err.message); stop(); }
+};
+stopCameraOnLeave(cam, stop);
+</script>
+{% endblock %}

@@ -7,9 +7,11 @@ import io
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import httpx
 import numpy as np
+from postgrest import SyncPostgrestClient
 from storage3 import SyncStorageClient
 from supabase import create_client
 
@@ -33,11 +35,56 @@ STUDENT_FIELDS = ("dep", "course", "year", "semester", "student_id", "name", "di
                   "roll", "gender", "dob", "email", "phone", "address", "teacher", "photo_sample")
 
 
+class _UserClient:
+    """Database + storage access with one signed-in user's token (used by the web app,
+    where many users share one server and each request runs as its own user)."""
+
+    def __init__(self, token):
+        headers = {"apikey": config.SUPABASE_KEY, "Authorization": f"Bearer {token}"}
+        self.postgrest = SyncPostgrestClient(f"{config.SUPABASE_URL}/rest/v1", headers=headers)
+        self.storage = SyncStorageClient(f"{config.SUPABASE_URL}/storage/v1/", headers)
+
+    def table(self, name):
+        return self.postgrest.from_(name)
+
+    def rpc(self, fn, params=None):
+        return self.postgrest.rpc(fn, params or {})
+
+
+@contextmanager
+def as_user(token):
+    """Run the db functions inside this block as the user who owns `token`."""
+    previous = getattr(_local, "user_token", None)
+    _local.user_token = token
+    try:
+        yield
+    finally:
+        _local.user_token = previous
+
+
 def client():
+    token = getattr(_local, "user_token", None)
+    if token:
+        if getattr(_local, "user_client_token", None) != token:
+            _local.user_client = _UserClient(token)
+            _local.user_client_token = token
+        return _local.user_client
     global _client
     if _client is None:
         _client = create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
     return _client
+
+
+def _pool_map(fn, items, workers):
+    """Run fn over items in parallel threads, as the same user as the caller."""
+    token = getattr(_local, "user_token", None)
+
+    def run(item):
+        _local.user_token = token
+        return fn(item)
+
+    with ThreadPoolExecutor(workers) as pool:
+        return list(pool.map(run, items))
 
 
 # ---------- auth ----------
@@ -100,7 +147,7 @@ def delete_attendance(record_id):
 def _faces():
     """Faces bucket. Each thread gets its own connection: sharing one HTTP/2
     connection between threads drops uploads ("EOF occurred in violation of protocol")."""
-    if threading.current_thread() is threading.main_thread():
+    if getattr(_local, "user_token", None) or threading.current_thread() is threading.main_thread():
         return client().storage.from_(config.FACES_BUCKET)
     session = client().auth.get_session()
     token = session.access_token if session else config.SUPABASE_KEY
@@ -129,8 +176,7 @@ def upload_face(student_id, n, jpg_bytes):
 
 def upload_faces(student_id, jpg_list, workers=6):
     """Upload many photos of one student in parallel, numbered 1..N."""
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(lambda nb: upload_face(student_id, nb[0], nb[1]), enumerate(jpg_list, 1)))
+    _pool_map(lambda nb: upload_face(student_id, nb[0], nb[1]), list(enumerate(jpg_list, 1)), workers)
 
 
 def delete_faces(student_id):
@@ -141,8 +187,7 @@ def delete_faces(student_id):
 
 def download_faces(names, workers=6):
     """Download many photos in parallel. Returns list of (name, bytes)."""
-    with ThreadPoolExecutor(workers) as pool:
-        return list(zip(names, pool.map(lambda n: _retry(lambda: _faces().download(n)), names)))
+    return list(zip(names, _pool_map(lambda n: _retry(lambda: _faces().download(n)), names, workers)))
 
 
 # ---------- trained faceprints ----------
@@ -158,3 +203,24 @@ def load_embeddings():
     """Returns (ids, feats) downloaded from online storage."""
     data = np.load(io.BytesIO(client().storage.from_(config.MODELS_BUCKET).download(config.MODEL_PATH)))
     return data["ids"], data["feats"]
+
+
+def load_embeddings_or_empty():
+    """Like load_embeddings, but (empty, empty) when nothing has been trained yet."""
+    try:
+        return load_embeddings()
+    except Exception as exc:          # storage returns "not found" before the first training
+        if "not found" in str(exc).lower() or "404" in str(exc):
+            return np.zeros(0, np.int32), np.zeros((0, 128), np.float32)
+        raise
+
+
+def set_student_embeddings(student_id, feats):
+    """Replace one student's faceprints in the trained file (other students untouched)."""
+    ids, all_feats = load_embeddings_or_empty()
+    keep = ids != int(student_id)
+    new_ids = np.concatenate([ids[keep], np.full(len(feats), int(student_id), np.int32)])
+    new_feats = np.concatenate([all_feats[keep].reshape(-1, 128),
+                                np.asarray(feats, np.float32).reshape(-1, 128)])
+    save_embeddings(new_ids, new_feats)
+    return new_ids, new_feats

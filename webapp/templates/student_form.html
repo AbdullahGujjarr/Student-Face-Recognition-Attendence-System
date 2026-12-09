@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ "Add student" if new else "Edit student" }} - FaceAttend{% endblock %}
+{% macro select(name, label, options, required=false) %}
+  <div class="field"><label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+    <select id="{{ name }}" name="{{ name }}" {{ "required" if required }}>
+      <option value="">Select {{ label|lower }}</option>
+      {% set current = s.get(name) or "" %}
+      {% for o in options %}<option {{ "selected" if o == current }}>{{ o }}</option>{% endfor %}
+      {% if current and current not in options %}<option selected>{{ current }}</option>{% endif %}
+    </select></div>
+{% endmacro %}
+{% macro input(name, label, type="text", required=false, cls="", extra="") %}
+  <div class="field {{ cls }}"><label for="{{ name }}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ s.get(name) or '' }}" {{ "required" if required }} {{ extra|safe }}></div>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ "Add student" if new else "Edit " ~ (s.get("name") or "student") }}</h1>
+    <p class="muted">{{ "After saving you will take their face photos." if new else "Student ID " ~ s.get("student_id") }}</p></div>
+  <a class="btn secondary" href="{{ url_for('students') }}">Back to students</a>
+</div>
+<form method="post" class="card">
+  <h2 style="font-size:1.1rem">Course</h2>
+  <div class="grid-form">
+    {{ select("dep", "Department", departments, true) }}
+    {{ select("course", "Course", courses) }}
+    {{ select("year", "Year", years) }}
+    {{ select("semester", "Semester", semesters) }}
+  </div>
+  <h2 style="font-size:1.1rem;margin-top:8px">Student</h2>
+  <div class="grid-form">
+    {% if new %}{{ input("student_id", "Student ID", "number", true, extra='min="1" inputmode="numeric"') }}{% endif %}
+    {{ input("name", "Full name", required=true, extra='autocomplete="off"') }}
+    {{ input("roll", "Roll number") }}
+    {{ select("division", "Division", divisions) }}
+    {{ select("gender", "Gender", genders) }}
+    {{ input("dob", "Date of birth", "date") }}
+    {{ input("email", "Email", "email") }}
+    {{ input("phone", "Phone", "tel", extra='inputmode="tel"') }}
+    {{ input("teacher", "Teacher") }}
+    {{ input("address", "Address", cls="full") }}
+  </div>
+  <div class="cta" style="margin-top:8px">
+    <button class="btn" type="submit">{{ icon("check") }} {{ "Save and take photos" if new else "Save changes" }}</button>
+    <a class="btn secondary" href="{{ url_for('students') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

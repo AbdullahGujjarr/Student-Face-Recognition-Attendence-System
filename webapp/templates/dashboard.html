@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - FaceAttend{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1><p class="muted">{{ day.strftime("%A, %d %B %Y") }}</p></div>
+  <a class="btn" href="{{ url_for('recognize_page') }}">{{ icon("scan") }} Take attendance</a>
+</div>
+
+<div class="stats">
+  <div class="stat blue"><b>{{ total }}</b><span>Students</span></div>
+  <div class="stat ok"><b>{{ present }}</b><span>Present today</span></div>
+  <div class="stat bad"><b>{{ absent }}</b><span>Absent today</span></div>
+  <div class="stat"><b>{{ enrolled }}</b><span>Faces registered</span></div>
+</div>
+
+<div class="actions" style="margin-bottom:20px">
+  <a class="action" href="{{ url_for('recognize_page') }}"><span class="ico">{{ icon("scan") }}</span><div><b>Take attendance</b><span>Scan faces with the camera</span></div></a>
+  <a class="action" href="{{ url_for('student_new') }}"><span class="ico">{{ icon("user-plus") }}</span><div><b>Add student</b><span>Details and face photos</span></div></a>
+  <a class="action" href="{{ url_for('students') }}"><span class="ico">{{ icon("users") }}</span><div><b>Students</b><span>Search, edit or delete</span></div></a>
+  <a class="action" href="{{ url_for('attendance') }}"><span class="ico">{{ icon("calendar") }}</span><div><b>Records</b><span>Present, absent, export</span></div></a>
+</div>
+
+<div class="card table-card">
+  <div style="padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)">
+    <h2 style="margin:0;font-size:1.15rem">Marked present today</h2>
+    <a href="{{ url_for('attendance') }}" class="small">See all</a>
+  </div>
+  {% if recent %}
+  <table class="table">
+    <thead><tr><th>Name</th><th>Roll</th><th>Department</th><th>Time</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr><td class="title-cell" data-label="Name">{{ r.student.name if r.student else r.student_id }}</td>
+        <td data-label="Roll">{{ (r.student.roll if r.student) or "-" }}</td>
+        <td data-label="Department">{{ (r.student.dep if r.student) or "-" }}</td>
+        <td data-label="Time">{{ fmt_time(r.marked_at) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">Nobody has been marked present yet today.</div>
+  {% endif %}
+</div>
+{% endblock %}

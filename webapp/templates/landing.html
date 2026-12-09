@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}FaceAttend - Face Recognition Attendance System{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> Works on phone, tablet and computer</span>
+      <h1>Attendance that takes itself, <em>one glance</em> at a time.</h1>
+      <p class="lead">FaceAttend recognises students from a camera and marks them present in seconds.
+        It tells look-alikes apart, handles a whole group in one frame, and keeps every record safely online.</p>
+      <div class="cta">
+        {% if signed_in %}
+          <a class="btn" href="{{ url_for('dashboard') }}">Open dashboard {{ icon("arrow") }}</a>
+        {% else %}
+          <a class="btn" href="{{ url_for('login') }}">Sign in {{ icon("arrow") }}</a>
+        {% endif %}
+        <a class="btn secondary" href="{{ github }}" target="_blank" rel="noopener">{{ icon("github") }} Source code</a>
+      </div>
+      <p class="small muted" style="margin-top:14px">Admin access only. Student data and face photos are private.</p>
+    </div>
+    <div class="hero-visual">
+      <div class="scan-card">
+        <svg class="scan-art" viewBox="0 0 480 320" role="img" aria-label="Camera view with two students recognised and labelled">
+          <defs>
+            <linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#0b1020"/></linearGradient>
+            <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7cff" stop-opacity="0"/><stop offset="1" stop-color="#4f7cff" stop-opacity=".45"/></linearGradient>
+          </defs>
+          <rect width="480" height="320" fill="url(#bgg)"/>
+          <g fill="#ffffff" opacity=".05"><circle cx="70" cy="60" r="90"/><circle cx="430" cy="280" r="120"/></g>
+          <!-- person 1 -->
+          <g><ellipse cx="150" cy="150" rx="44" ry="54" fill="#8a96b8"/><path d="M62 320c4-70 44-100 88-100s84 30 88 100z" fill="#5d6a90"/></g>
+          <!-- person 2 -->
+          <g><ellipse cx="330" cy="140" rx="42" ry="52" fill="#a3aecb"/><path d="M246 320c4-72 42-104 84-104s80 32 84 104z" fill="#6f7ca3"/></g>
+          <!-- boxes -->
+          <g fill="none" stroke="#22c55e" stroke-width="4"><rect x="98" y="88" width="104" height="124" rx="6"/><rect x="280" y="80" width="100" height="120" rx="6"/></g>
+          <g font-family="system-ui, sans-serif" font-weight="700" fill="#fff">
+            <rect x="98" y="216" width="132" height="40" rx="6" fill="#16a34a"/>
+            <text x="108" y="233" font-size="13">Student 1024</text><text x="108" y="249" font-size="11" font-weight="500">Roll 12 · CS · 96%</text>
+            <rect x="280" y="204" width="132" height="40" rx="6" fill="#16a34a"/>
+            <text x="290" y="221" font-size="13">Student 1031</text><text x="290" y="237" font-size="11" font-weight="500">Roll 07 · IT · 94%</text>
+          </g>
+          <rect class="scanline" x="0" y="0" width="480" height="60" fill="url(#scan)"/>
+          <g stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8">
+            <path d="M20 50V20h30M430 20h30v30M460 270v30h-30M50 300H20v-30"/>
+          </g>
+        </svg>
+        <div class="tag">{{ icon("check") }} <span><b>2 students marked present</b> - recognised in under a second</span></div>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Everything a class needs</h2>
+      <p class="muted">From registering a student to exporting the day's attendance, all in one place.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><div class="ico">{{ icon("face") }}</div><h3>Accurate recognition</h3>
+        <p>Deep-learning models (YuNet + SFace) tell similar-looking people apart. When unsure, it says so instead of guessing.</p></div>
+      <div class="feature"><div class="ico">{{ icon("group") }}</div><h3>Whole groups at once</h3>
+        <p>Several students in one frame are each found, named and marked, with their roll number and department.</p></div>
+      <div class="feature"><div class="ico">{{ icon("phone") }}</div><h3>Any screen</h3>
+        <p>Use the phone in your pocket, a tablet at the door or a laptop. Front and back cameras both work.</p></div>
+      <div class="feature"><div class="ico">{{ icon("calendar") }}</div><h3>Attendance records</h3>
+        <p>See who is present or absent for any day, mark someone by hand, fix mistakes and search quickly.</p></div>
+      <div class="feature"><div class="ico">{{ icon("download") }}</div><h3>Export to CSV</h3>
+        <p>Download a day, or every record, as a spreadsheet for reports and grading.</p></div>
+      <div class="feature"><div class="ico">{{ icon("shield") }}</div><h3>Private and online</h3>
+        <p>Everything is stored in a secure cloud database. Only signed-in admins can see students or photos.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>How it works</h2>
+      <p class="muted">Three steps from a new student to automatic attendance.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Add the student</h3><p>Enter their details: name, roll number, department, course and contact info.</p></div>
+      <div class="step"><h3>Take face photos</h3><p>Look at the camera for a few seconds. Clear photos are saved and the face is learned immediately.</p></div>
+      <div class="step"><h3>Start attendance</h3><p>Point the camera at the class. Each recognised student is marked present once per day.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Also on Windows desktop</h2>
+      <p class="muted">The same system ships as a desktop app. Both share one online database, so you can use either.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img loading="lazy" src="{{ url_for('screenshot', name='home.jpg') }}" alt="Desktop home screen" width="1200" height="750"><figcaption>Home</figcaption></figure>
+      <figure class="shot"><img loading="lazy" src="{{ url_for('screenshot', name='student.jpg') }}" alt="Student details screen" width="1200" height="750"><figcaption>Student management</figcaption></figure>
+      <figure class="shot"><img loading="lazy" src="{{ url_for('screenshot', name='attendance.jpg') }}" alt="Attendance screen" width="1200" height="750"><figcaption>Attendance records</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2>Built with</h2></div>
+    <div class="stack">
+      <span>Python</span><span>OpenCV</span><span>YuNet</span><span>SFace</span><span>Flask</span><span>Supabase</span><span>PostgreSQL</span><span>Tkinter</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="band">
+      <h2>Ready to take attendance?</h2>
+      <p>Sign in with your admin account to manage students and start scanning.</p>
+      <div class="cta" style="justify-content:center">
+        <a class="btn" href="{{ url_for('dashboard' if signed_in else 'login') }}">{{ "Open dashboard" if signed_in else "Sign in" }}</a>
+        <a class="btn secondary" href="{{ url_for('help_page') }}">Read the guide</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <span>FaceAttend v{{ version }} - built by {{ developer }}</span>
+    <span><a href="{{ url_for('help_page') }}">Help</a> · <a href="{{ github }}" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+{% endblock %}

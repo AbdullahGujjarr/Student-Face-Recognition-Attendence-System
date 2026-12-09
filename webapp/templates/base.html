@@ -1,0 +1,82 @@
+{% from "_icons.html" import icon %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5bea">
+  <meta name="description" content="Mark student attendance automatically with face recognition. Works on phones, tablets and computers.">
+  <title>{% block title %}Face Recognition Attendance{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ version }}">
+  {% block head %}{% endblock %}
+</head>
+{% set nav = [
+  ("dashboard", "Dashboard", "home"),
+  ("students", "Students", "users"),
+  ("recognize_page", "Take Attendance", "scan"),
+  ("attendance", "Records", "calendar"),
+] %}
+<body class="{% if signed_in %}has-tabs{% endif %}">
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('dashboard' if signed_in else 'landing') }}">
+      <span class="logo">{{ icon("face") }}</span>
+      <span>FaceAttend<small>Smart attendance</small></span>
+    </a>
+    <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">{{ icon("menu") }}</button>
+    <nav class="nav" id="nav">
+      {% if signed_in %}
+        {% for ep, label, ic in nav %}
+          <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ label }}</a>
+        {% endfor %}
+        <a href="{{ url_for('help_page') }}" class="{{ 'active' if request.endpoint == 'help_page' }}">Help</a>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button class="btn secondary sm" type="submit">{{ icon("logout") }} Sign out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('landing') }}#features">Features</a>
+        <a href="{{ url_for('landing') }}#how">How it works</a>
+        <a href="{{ url_for('help_page') }}">Help</a>
+        <a href="{{ github }}" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn sm" href="{{ url_for('login') }}" style="color:#fff">Sign in</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+{% block body %}
+<main class="page">
+  <div class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flashes">{% for cat, msg in messages %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+{% endblock %}
+
+{% if signed_in %}
+<nav class="tabbar" aria-label="Main">
+  {% for ep, label, ic in nav %}
+    <a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ icon(ic) }}<span>{{ label.replace("Take Attendance", "Scan") }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<script>
+  // Phone menu
+  const btn = document.querySelector(".menu-btn"), nav = document.getElementById("nav");
+  btn.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open);
+  });
+  nav.addEventListener("click", e => { if (e.target.closest("a")) nav.classList.remove("open"); });
+  // Ask before deleting
+  document.addEventListener("submit", e => {
+    const msg = e.target.dataset.confirm;
+    if (msg && !confirm(msg)) e.preventDefault();
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
