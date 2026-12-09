@@ -1,6 +1,8 @@
 # Face Recognition Attendance System
 
-**Live web app: [faceattend-p61b.onrender.com](https://faceattend-p61b.onrender.com)** (works on phones, tablets and computers; admin sign-in required)
+**Live web app: [faceattend-p61b.onrender.com](https://faceattend-p61b.onrender.com)**
+
+Works on phones, tablets and computers. The landing page is public. The app itself needs an admin sign-in, because it holds private student data (see [Admin sign-in](#admin-sign-in)).
 
 An attendance system that recognises **several students at once** from a webcam and marks them present automatically. It uses deep-learning face models that can tell **similar-looking people apart** (for example two bearded students). All data is stored **online in Supabase**, with nothing kept on the PC.
 
@@ -86,6 +88,31 @@ The two face models (about 39 MB) are downloaded automatically from the official
    set SUPABASE_KEY=<your publishable key>
    ```
 
+### Admin sign-in
+
+The web app and the desktop app use the **same admin account**: an email and password created in Supabase (step 3 above). No login details are stored in this repository.
+
+- **Web:** open [faceattend-p61b.onrender.com/login](https://faceattend-p61b.onrender.com/login) and sign in.
+- **Desktop:** the login window opens when you start `main.py`.
+
+**Change the password** (when you know the current one):
+
+```bash
+python change_password.py
+```
+
+**Forgot the password?** In Supabase open **SQL Editor**, then run this with your admin email and a new password of your choice:
+
+```sql
+update auth.users
+set encrypted_password = crypt('YOUR-NEW-PASSWORD', gen_salt('bf'))
+where email = 'you@example.com';
+```
+
+The new password works right away in both the web and desktop apps.
+
+**Add another admin:** create the user in **Authentication → Users → Add user**, then run the `insert into public.app_admins ...` query from step 3 with their email. Accounts that are not in `app_admins` cannot see any data, even if they can sign in.
+
 ### 3. Run
 
 ```bash
@@ -142,7 +169,11 @@ render.yaml          Render deployment settings
 
 ## Privacy
 
-Face photos are biometric data. This repository contains **no student photos**: they are stored only in a private Supabase bucket that just signed-in admins can access. The publishable key in `config.py` is meant to be public. Data access is enforced by Row Level Security.
+Face photos are biometric data. This repository contains **no student photos and no student records**:
+- Students' face photos and faceprints are stored only in a private Supabase bucket that only signed-in admins can access. The `images/` folder is listed in `.gitignore`.
+- The screenshots in `docs/screenshots` show only the app's own design images, with empty student tables.
+- The live web app shows no student data until an admin signs in.
+ The publishable key in `config.py` is meant to be public. Data access is enforced by Row Level Security.
 
 ## Author
 
