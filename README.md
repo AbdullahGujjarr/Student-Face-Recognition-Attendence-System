@@ -1,6 +1,12 @@
 # Face Recognition Attendance System
 
-A desktop attendance system that recognises **several students at once** from a webcam and marks them present automatically. It uses deep-learning face models that can tell **similar-looking people apart** (for example two bearded students). All data is stored **online in Supabase**, with nothing kept on the PC.
+**Live web app: [faceattend-p61b.onrender.com](https://faceattend-p61b.onrender.com)** (works on phones, tablets and computers; admin sign-in required)
+
+An attendance system that recognises **several students at once** from a webcam and marks them present automatically. It uses deep-learning face models that can tell **similar-looking people apart** (for example two bearded students). All data is stored **online in Supabase**, with nothing kept on the PC.
+
+It comes in two versions that share the same online data:
+- **Web app** for any device with a browser camera (front or back camera on phones).
+- **Windows desktop app** built with Tkinter.
 
 ![Home](docs/screenshots/home.jpg)
 
@@ -95,6 +101,21 @@ Log in with your admin account, then:
 
 Camera windows close with the **X** button or **Esc**. Every page has a **Home** button.
 
+### Web version
+
+Run it locally:
+
+```bash
+pip install -r requirements-web.txt
+python -m flask --app webapp.app run
+```
+
+Then open http://localhost:5000. Browsers only allow the camera on `localhost` or over HTTPS.
+
+**Deploy on Render:** the repo includes a `render.yaml` Blueprint. In Render choose **New > Blueprint**, pick this repository and deploy. It installs the packages, downloads the face models and starts the app with gunicorn. Set `SUPABASE_URL` / `SUPABASE_KEY` there if you use your own Supabase project.
+
+The free Render plan sleeps after 15 minutes without visitors, so the first visit after that takes about a minute.
+
 ## Project structure
 
 ```
@@ -112,6 +133,11 @@ ui_common.py         Home button and camera window helpers
 config.py            Supabase settings and app details
 change_password.py   Change the admin password
 supabase/schema.sql  Database tables, security rules and storage buckets
+webapp/app.py        Web app pages and API (Flask)
+webapp/recognizer.py Face recognition and photo enrollment for the web app
+webapp/templates/    Web pages (landing page, dashboard, students, camera, records)
+webapp/static/       Styles and browser camera script
+render.yaml          Render deployment settings
 ```
 
 ## Privacy
