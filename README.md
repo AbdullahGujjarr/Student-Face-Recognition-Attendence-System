@@ -173,7 +173,8 @@ Face photos are biometric data. This repository contains **no student photos and
 - Students' face photos and faceprints are stored only in a private Supabase bucket that only signed-in admins can access. The `images/` folder is listed in `.gitignore`.
 - The screenshots in `docs/screenshots` show only the app's own design images, with empty student tables.
 - The live web app shows no student data until an admin signs in.
- The publishable key in `config.py` is meant to be public. Data access is enforced by Row Level Security.
+
+The publishable key in `config.py` is meant to be public. Data access is enforced by Row Level Security.
 
 ## Author
 
